@@ -1,0 +1,54 @@
+@implements IDisposable
+
+@code {
+    [CascadingParameter]
+    private EditContext CurrentEditContext { get; set; } = default!;
+
+    private ValidationMessageStore messages = default!;
+
+    protected override void OnInitialized()
+    {
+        if (CurrentEditContext is null)
+            throw new InvalidOperationException("ServerValidation потрібно розмістити в EditForm.");
+
+        messages = new ValidationMessageStore(CurrentEditContext);
+        CurrentEditContext.OnValidationRequested += ClearOnValidation;
+        CurrentEditContext.OnFieldChanged += ClearOnFieldChanged;
+    }
+
+    public void DisplayErrors(Dictionary<string, string[]> errors)
+    {
+        var properties = CurrentEditContext.Model.GetType().GetProperties();
+        foreach (var error in errors)
+        {
+            var fieldName = properties.FirstOrDefault(property =>
+                string.Equals(property.Name, error.Key, StringComparison.OrdinalIgnoreCase))?.Name;
+            messages.Add(CurrentEditContext.Field(fieldName ?? string.Empty), error.Value);
+        }
+        CurrentEditContext.NotifyValidationStateChanged();
+    }
+
+    public void ClearErrors()
+    {
+        messages.Clear();
+        CurrentEditContext.NotifyValidationStateChanged();
+    }
+
+    private void ClearOnValidation(object? sender, ValidationRequestedEventArgs args) => ClearErrors();
+
+    private void ClearOnFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        messages.Clear(args.FieldIdentifier);
+        messages.Clear(CurrentEditContext.Field(string.Empty));
+        CurrentEditContext.NotifyValidationStateChanged();
+    }
+
+    public void Dispose()
+    {
+        if (CurrentEditContext is not null)
+        {
+            CurrentEditContext.OnValidationRequested -= ClearOnValidation;
+            CurrentEditContext.OnFieldChanged -= ClearOnFieldChanged;
+        }
+    }
+}

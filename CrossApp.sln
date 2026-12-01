@@ -16,6 +16,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "src\Infra
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api.Tests", "tests\Api.Tests\Api.Tests.csproj", "{28734E80-981B-44D7-A201-FB47B352ACE1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web", "src\Web\Web.csproj", "{50CB496C-1D8F-4203-9835-8C9399243AF0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -25,6 +27,10 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{50CB496C-1D8F-4203-9835-8C9399243AF0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50CB496C-1D8F-4203-9835-8C9399243AF0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50CB496C-1D8F-4203-9835-8C9399243AF0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50CB496C-1D8F-4203-9835-8C9399243AF0}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A7ACC62C-0EF4-4F80-9BA9-8C979B279788}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A7ACC62C-0EF4-4F80-9BA9-8C979B279788}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A7ACC62C-0EF4-4F80-9BA9-8C979B279788}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -51,6 +57,7 @@ Global
 		{0DE33A8A-8AD1-4126-A347-930475CD891A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{50CB496C-1D8F-4203-9835-8C9399243AF0} = {39157515-5070-41EB-8613-A649264F7AF6}
 		{0DE33A8A-8AD1-4126-A347-930475CD891A} = {39157515-5070-41EB-8613-A649264F7AF6}
 		{C5D443DB-6875-4EC5-A38A-E93CE35DE916} = {39157515-5070-41EB-8613-A649264F7AF6}
 		{F4A2EE09-AD03-486A-ACB2-A30DC0B5F0E6} = {39157515-5070-41EB-8613-A649264F7AF6}

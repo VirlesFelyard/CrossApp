@@ -1,0 +1,165 @@
+@page "/books/new"
+@page "/books/{Id}"
+@implements IDisposable
+@inject BooksApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@PageHeading</PageTitle>
+
+<h1>@PageHeading</h1>
+
+@if (loading)
+{
+    <p class="state" role="status">Завантаження…</p>
+}
+else if (model is null || editContext is null)
+{
+    <div class="alert" role="alert">@message</div>
+    <a href="/books">До списку книг</a>
+}
+else
+{
+    <EditForm @key="editContext" EditContext="editContext" OnValidSubmit="SaveAsync" FormName="book" novalidate="novalidate">
+        <DataAnnotationsValidator />
+        <ServerValidation @ref="serverValidation" />
+
+        @if (message is not null)
+        {
+            <div class="alert" role="alert">@message</div>
+        }
+        <div role="alert">
+            <ValidationSummary />
+        </div>
+
+        <fieldset disabled="@saving" class="book-form">
+            <div class="field">
+                <label for="isbn">ISBN</label>
+                <InputText id="isbn" @bind-Value="model.Isbn" />
+                <ValidationMessage For="() => model.Isbn" />
+            </div>
+            <div class="field">
+                <label for="title">Назва</label>
+                <InputText id="title" @bind-Value="model.Title" />
+                <ValidationMessage For="() => model.Title" />
+            </div>
+            <div class="field">
+                <label for="author">Автор</label>
+                <InputText id="author" @bind-Value="model.Author" />
+                <ValidationMessage For="() => model.Author" />
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="year">Рік видання</label>
+                    <InputNumber id="year" @bind-Value="model.Year" ParsingErrorMessage="Рік видання має бути цілим числом." />
+                    <ValidationMessage For="() => model.Year" />
+                </div>
+                <div class="field">
+                    <label for="copies">Примірники</label>
+                    <InputNumber id="copies" @bind-Value="model.Copies" ParsingErrorMessage="Кількість примірників має бути цілим числом." />
+                    <ValidationMessage For="() => model.Copies" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" disabled="@saving">@(saving ? "Збереження…" : "Зберегти")</button>
+                <a class="button secondary" href="/books">Скасувати</a>
+            </div>
+        </fieldset>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    private BookModel? model;
+    private EditContext? editContext;
+    private ServerValidation? serverValidation;
+    private string? message;
+    private bool loading = true;
+    private bool saving;
+    private bool disposed;
+    private int loadVersion;
+    private string PageHeading => string.IsNullOrEmpty(Id) ? "Нова книга" : "Редагування книги";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var version = ++loadVersion;
+        loading = true;
+        saving = false;
+        model = null;
+        editContext = null;
+        serverValidation = null;
+        message = null;
+        try
+        {
+            var loaded = string.IsNullOrEmpty(Id) ? new BookModel() : await Api.FindAsync(Id);
+            if (disposed || version != loadVersion)
+                return;
+
+            model = loaded;
+            if (model is null)
+                message = "Книгу не знайдено. Можливо, її вже видалили.";
+            else
+                editContext = new EditContext(model);
+        }
+        catch (HttpRequestException exception)
+        {
+            if (!disposed && version == loadVersion)
+                message = exception.StatusCode is { } status
+                    ? $"Api повернув помилку HTTP {(int)status}."
+                    : BooksApiClient.UnavailableMessage;
+        }
+        catch (OperationCanceledException)
+        {
+            if (!disposed && version == loadVersion)
+                message = BooksApiClient.TimeoutMessage;
+        }
+        catch (JsonException)
+        {
+            if (!disposed && version == loadVersion)
+                message = BooksApiClient.InvalidResponseMessage;
+        }
+        finally
+        {
+            if (!disposed && version == loadVersion)
+                loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving || model is null || editContext is null)
+            return;
+
+        var currentContext = editContext;
+        saving = true;
+        message = null;
+        serverValidation?.ClearErrors();
+
+        try
+        {
+            var result = string.IsNullOrEmpty(Id)
+                ? await Api.CreateAsync(model)
+                : await Api.UpdateAsync(model);
+
+            if (disposed || !ReferenceEquals(currentContext, editContext))
+                return;
+
+            if (result.Ok)
+                Navigation.NavigateTo("/books");
+            else
+            {
+                message = result.Message;
+                if (result.Errors is { Count: > 0 })
+                    serverValidation?.DisplayErrors(result.Errors);
+            }
+        }
+        finally
+        {
+            if (!disposed && ReferenceEquals(currentContext, editContext))
+                saving = false;
+        }
+    }
+
+    public void Dispose() => disposed = true;
+}

@@ -1,0 +1,110 @@
+@page "/"
+@page "/books"
+@inject BooksApiClient Api
+
+<PageTitle>Каталог книг</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Каталог книг</h1>
+        <p class="subtitle">Перегляд, створення та редагування видань.</p>
+    </div>
+    <a class="button" href="/books/new">Додати книгу</a>
+</div>
+
+<form class="search-form" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <div class="search-field">
+        <label for="author-search">Пошук за автором</label>
+        <input id="author-search" type="search" @bind="author" disabled="@loading" />
+    </div>
+    <button type="submit" disabled="@loading">Знайти</button>
+    <button type="button" class="secondary" @onclick="ResetAsync" disabled="@loading">Усі книги</button>
+</form>
+
+@if (loading)
+{
+    <p class="state" role="status">Завантаження…</p>
+}
+else if (error is not null)
+{
+    <div class="alert" role="alert">@error</div>
+}
+else if (items.Count == 0)
+{
+    <p class="state">@(string.IsNullOrWhiteSpace(author) ? "Книг ще немає." : "За цим автором книг не знайдено.")</p>
+}
+else
+{
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">ISBN</th>
+                    <th scope="col">Назва</th>
+                    <th scope="col">Автор</th>
+                    <th scope="col" class="number">Рік видання</th>
+                    <th scope="col" class="number">Примірники</th>
+                    <th scope="col">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var book in items)
+                {
+                    <tr @key="book.Id">
+                        <td class="isbn">@book.Isbn</td>
+                        <td>@book.Title</td>
+                        <td>@book.Author</td>
+                        <td class="number">@book.Year</td>
+                        <td class="number">@book.Copies</td>
+                        <td><a href="@($"/books/{Uri.EscapeDataString(book.Id)}")">Редагувати</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<BookModel> items = [];
+    private string author = "";
+    private string? error;
+    private bool loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task SearchAsync() => LoadAsync();
+
+    private Task ResetAsync()
+    {
+        author = "";
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            items = await Api.ListAsync(author);
+        }
+        catch (HttpRequestException exception)
+        {
+            error = exception.StatusCode is { } status
+                ? $"Api повернув помилку HTTP {(int)status}."
+                : BooksApiClient.UnavailableMessage;
+        }
+        catch (OperationCanceledException)
+        {
+            error = BooksApiClient.TimeoutMessage;
+        }
+        catch (JsonException)
+        {
+            error = BooksApiClient.InvalidResponseMessage;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}
