@@ -1,4 +1,4 @@
-using Api.Contracts;
+using global::Contracts;
 using FluentValidation;
 
 namespace Api.Validation;

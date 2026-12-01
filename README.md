@@ -6,6 +6,32 @@
 
 Призначення: облік примірників книг, читачів, їх видачі та повернення.
 
+
+## Blazor-клієнт
+
+Обрано Interactive Server. C#-код виконується на сервері Web, а інтерфейс оновлюється через SignalR. Web працює з даними через HTTP API без прямого доступу до БД.
+
+### Запуск
+
+Термінал 1 (Api, порт 5080):
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Api -f net10.0 --no-launch-profile -- --urls http://localhost:5080
+```
+
+Термінал 2 (Web, порт 5090):
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Web -f net10.0 --no-launch-profile -- --urls http://localhost:5090
+```
+
+### Конфігурація
+
+- `src/Web/appsettings.json`: `Api:BaseUrl` — `http://localhost:5080`
+- `src/Api/appsettings.json`: `Cors:WebOrigin` — `http://localhost:5090`
+
+CORS потрібний для браузерних запитів WASM до іншого origin. Для server-to-server запитів Interactive Server він не потрібний.
+
 ## База даних
 
 База даних SQLite зберігається у файлі `data/app.db`.

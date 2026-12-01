@@ -45,12 +45,12 @@ button, .button {
 button:hover, .button:hover { background: #104768; color: #fff; }
 .secondary { background: #fff; border-color: #b9c8d3; color: #172b3a; }
 .secondary:hover { background: #eaf0f4; color: #172b3a; }
-button:disabled, input:disabled { opacity: .65; cursor: not-allowed; }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #78b8dc; outline-offset: 3px; }
+button:disabled, input:disabled, select:disabled { opacity: .65; cursor: not-allowed; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #78b8dc; outline-offset: 3px; }
 .search-form { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; }
 .search-field { flex: 1; min-width: 200px; max-width: 480px; }
 label { display: block; font-weight: 600; margin-bottom: 6px; }
-input { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9c8d3; border-radius: 6px; color: #172b3a; background: #fff; min-height: 44px; }
+input, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9c8d3; border-radius: 6px; color: #172b3a; background: #fff; min-height: 44px; }
 .table-container { overflow-x: auto; border: 1px solid #d8e0e6; border-radius: 8px; background: #fff; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th { background: #edf2f6; color: #445968; font-size: .9rem; white-space: nowrap; }

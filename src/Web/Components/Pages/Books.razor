@@ -1,5 +1,6 @@
 @page "/"
 @page "/books"
+@implements IDisposable
 @inject BooksApiClient Api
 
 <PageTitle>Каталог книг</PageTitle>
@@ -7,7 +8,7 @@
 <div class="page-heading">
     <div>
         <h1>Каталог книг</h1>
-        <p class="subtitle">Перегляд, створення та редагування видань.</p>
+        <p class="subtitle">Перегляд, створення, редагування та видалення видань.</p>
     </div>
     <a class="button" href="/books/new">Додати книгу</a>
 </div>
@@ -15,25 +16,49 @@
 <form class="search-form" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <div class="search-field">
         <label for="author-search">Пошук за автором</label>
-        <input id="author-search" type="search" @bind="author" disabled="@loading" />
+        <input id="author-search" type="search" @bind="author" disabled="@(loading || deleting)" />
     </div>
-    <button type="submit" disabled="@loading">Знайти</button>
-    <button type="button" class="secondary" @onclick="ResetAsync" disabled="@loading">Усі книги</button>
+    <div>
+        <label for="book-sort">Сортування</label>
+        <select id="book-sort" @bind="sort" disabled="@(loading || deleting)">
+            <option value="">За замовчуванням</option>
+            <option value="title">За назвою (А–Я)</option>
+            <option value="-title">За назвою (Я–А)</option>
+            <option value="author">За автором (А–Я)</option>
+            <option value="-author">За автором (Я–А)</option>
+            <option value="year">За роком (зростання)</option>
+            <option value="-year">За роком (спадання)</option>
+        </select>
+    </div>
+    <button type="submit" disabled="@(loading || deleting)">Знайти</button>
+    <button type="button" class="secondary" @onclick="ResetAsync" disabled="@(loading || deleting)">Усі книги</button>
 </form>
+
+@if (error is not null)
+{
+    <div class="alert" role="alert">@error</div>
+}
+
+@if (pendingDelete is not null)
+{
+    <div class="alert" role="alert">
+        <p>Видалити книгу «@pendingDelete.Title»?</p>
+        <div class="form-actions">
+            <button type="button" @onclick="DeleteAsync" disabled="@deleting">Підтвердити</button>
+            <button type="button" class="secondary" @onclick="CancelDelete" disabled="@deleting">Скасувати</button>
+        </div>
+    </div>
+}
 
 @if (loading)
 {
     <p class="state" role="status">Завантаження…</p>
 }
-else if (error is not null)
+else if (items.Count == 0 && error is null)
 {
-    <div class="alert" role="alert">@error</div>
+    <p class="state">@(string.IsNullOrWhiteSpace(appliedAuthor) ? "Книг ще немає." : "За цим автором книг не знайдено.")</p>
 }
-else if (items.Count == 0)
-{
-    <p class="state">@(string.IsNullOrWhiteSpace(author) ? "Книг ще немає." : "За цим автором книг не знайдено.")</p>
-}
-else
+else if (items.Count > 0)
 {
     <div class="table-container">
         <table>
@@ -56,7 +81,10 @@ else
                         <td>@book.Author</td>
                         <td class="number">@book.Year</td>
                         <td class="number">@book.Copies</td>
-                        <td><a href="@($"/books/{Uri.EscapeDataString(book.Id)}")">Редагувати</a></td>
+                        <td>
+                            <a href="@($"/books/{Uri.EscapeDataString(book.Id)}")">Редагувати</a>
+                            <button type="button" class="secondary" @onclick="() => ConfirmDelete(book)" disabled="@deleting">Видалити</button>
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -65,34 +93,104 @@ else
 }
 
 @code {
-    private List<BookModel> items = [];
+    private readonly CancellationTokenSource requests = new();
+    private List<BookDto> items = [];
+    private BookDto? pendingDelete;
     private string author = "";
+    private string sort = "";
+    private string appliedAuthor = "";
+    private string appliedSort = "";
     private string? error;
     private bool loading = true;
+    private bool deleting;
+    private bool disposed;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private Task SearchAsync() => LoadAsync();
+    private Task SearchAsync()
+    {
+        if (loading || deleting || disposed)
+            return Task.CompletedTask;
+
+        appliedAuthor = author;
+        appliedSort = sort;
+        pendingDelete = null;
+        return LoadAsync();
+    }
 
     private Task ResetAsync()
     {
+        if (loading || deleting || disposed)
+            return Task.CompletedTask;
+
         author = "";
-        return LoadAsync();
+        sort = "";
+        return SearchAsync();
+    }
+
+    private void ConfirmDelete(BookDto book)
+    {
+        if (!loading && !deleting && !disposed)
+            pendingDelete = book;
+    }
+
+    private void CancelDelete() => pendingDelete = null;
+
+    private async Task DeleteAsync()
+    {
+        if (pendingDelete is null || loading || deleting || disposed)
+            return;
+
+        var ct = requests.Token;
+        var book = pendingDelete;
+        pendingDelete = null;
+        deleting = true;
+        error = null;
+        try
+        {
+            var result = await Api.DeleteAsync(book.Id, ct);
+            if (ct.IsCancellationRequested)
+                return;
+
+            if (result.Ok)
+                await LoadAsync();
+            else
+                error = result.Message;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                deleting = false;
+        }
     }
 
     private async Task LoadAsync()
     {
+        if (disposed)
+            return;
+
+        var ct = requests.Token;
         loading = true;
         error = null;
+        items = [];
         try
         {
-            items = await Api.ListAsync(author);
+            var loaded = await Api.ListAsync(appliedAuthor, appliedSort, ct);
+            if (!ct.IsCancellationRequested)
+                items = loaded;
         }
         catch (HttpRequestException exception)
         {
-            error = exception.StatusCode is { } status
-                ? $"Api повернув помилку HTTP {(int)status}."
-                : BooksApiClient.UnavailableMessage;
+            if (!ct.IsCancellationRequested)
+                error = exception.StatusCode is { } status
+                    ? $"Api повернув помилку HTTP {(int)status}."
+                    : BooksApiClient.UnavailableMessage;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
         }
         catch (OperationCanceledException)
         {
@@ -100,11 +198,20 @@ else
         }
         catch (JsonException)
         {
-            error = BooksApiClient.InvalidResponseMessage;
+            if (!ct.IsCancellationRequested)
+                error = BooksApiClient.InvalidResponseMessage;
         }
         finally
         {
-            loading = false;
+            if (!ct.IsCancellationRequested)
+                loading = false;
         }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        requests.Cancel();
+        requests.Dispose();
     }
 }

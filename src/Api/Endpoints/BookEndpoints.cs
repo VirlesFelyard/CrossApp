@@ -1,7 +1,7 @@
 using Api.Contracts;
 using Api.Validation;
 using Core.Abstractions;
-using Core.Domain;
+using global::Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Endpoints;
@@ -13,7 +13,7 @@ public static class BookEndpoints
         var group = app.MapGroup("/api/books").WithTags("Books");
 
         group.MapGet("", async Task<Results<Ok<BookDto[]>, Ok<PagedBooksResponse>, ValidationProblem>> (
-            string? author, int? page, int? pageSize, string? search,
+            string? author, int? page, int? pageSize, string? search, string? sort,
             IAsyncBookCatalogStore store, CancellationToken cancellationToken) =>
         {
             if (page is <= 0)
@@ -37,17 +37,30 @@ public static class BookEndpoints
                     entry.Book.Title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     (entry.Book.Author?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
 
-            if (page is null && pageSize is null && search is null)
-                return TypedResults.Ok(filtered.Select(BookDto.From).ToArray());
+            bool paged = page is not null || pageSize is not null || search is not null;
+            IEnumerable<BookCatalogEntry> ordered = sort switch
+            {
+                "title" => filtered.OrderBy(entry => entry.Book.Title, StringComparer.OrdinalIgnoreCase),
+                "-title" => filtered.OrderByDescending(entry => entry.Book.Title, StringComparer.OrdinalIgnoreCase),
+                "author" => filtered.OrderBy(entry => entry.Book.Author, StringComparer.OrdinalIgnoreCase),
+                "-author" => filtered.OrderByDescending(entry => entry.Book.Author, StringComparer.OrdinalIgnoreCase),
+                "year" => filtered.OrderBy(entry => entry.Book.Year),
+                "-year" => filtered.OrderByDescending(entry => entry.Book.Year),
+                _ => paged ? filtered.OrderBy(entry => entry.Book.Id, StringComparer.OrdinalIgnoreCase) : filtered
+            };
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!paged)
+                return TypedResults.Ok(ordered.Select(entry => entry.ToDto()).ToArray());
 
             int currentPage = page ?? 1;
             int currentPageSize = pageSize ?? 20;
-            var sorted = filtered.OrderBy(entry => entry.Book.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+            var sorted = ordered.ToArray();
             long offset = ((long)currentPage - 1) * currentPageSize;
             var items = sorted
                 .Skip((int)Math.Min(offset, int.MaxValue))
                 .Take(currentPageSize)
-                .Select(BookDto.From)
+                .Select(entry => entry.ToDto())
                 .ToArray();
 
             return TypedResults.Ok(new PagedBooksResponse(items, sorted.Length));
@@ -60,34 +73,32 @@ public static class BookEndpoints
             if (entry is null)
                 return TypedResults.NotFound();
 
-            return TypedResults.Ok(BookDto.From(entry));
+            return TypedResults.Ok(entry.ToDto());
         });
 
         group.MapPost("", async Task<Results<Created<BookDto>, ValidationProblem, Conflict>> (
             SaveBookRequest request, IAsyncBookCatalogStore store, CancellationToken cancellationToken) =>
         {
-            var book = Book.Create(Guid.NewGuid().ToString("N"),
-                request.Isbn!, request.Title!, request.Year, request.Author);
+            var book = request.ToBook(Guid.NewGuid().ToString("N"));
 
             if (!await store.AddAsync(book, request.Copies, cancellationToken))
                 return TypedResults.Conflict();
 
             return TypedResults.Created($"/api/books/{book.Id}",
-                BookDto.From(new BookCatalogEntry(book, request.Copies)));
+                new BookCatalogEntry(book, request.Copies).ToDto());
         }).AddEndpointFilter<SaveBookValidationFilter>();
 
         group.MapPut("/{id}", async Task<Results<Ok<BookDto>, NotFound, ValidationProblem>> (
             string id, SaveBookRequest request, IAsyncBookCatalogStore store,
             CancellationToken cancellationToken) =>
         {
-            var replacement = Book.Create(id,
-                request.Isbn!, request.Title!, request.Year, request.Author);
+            var replacement = request.ToBook(id);
 
             if (!await store.UpdateAsync(replacement, request.Copies, cancellationToken))
                 return TypedResults.NotFound();
 
             return TypedResults.Ok(
-                BookDto.From(new BookCatalogEntry(replacement, request.Copies)));
+                new BookCatalogEntry(replacement, request.Copies).ToDto());
         }).AddEndpointFilter<SaveBookValidationFilter>();
 
         group.MapDelete("/{id}", async Task<Results<NoContent, NotFound>> (

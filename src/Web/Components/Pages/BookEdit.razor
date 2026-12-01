@@ -78,12 +78,19 @@ else
     private bool loading = true;
     private bool saving;
     private bool disposed;
-    private int loadVersion;
+    private CancellationTokenSource? requests;
     private string PageHeading => string.IsNullOrEmpty(Id) ? "Нова книга" : "Редагування книги";
 
     protected override async Task OnParametersSetAsync()
     {
-        var version = ++loadVersion;
+        if (disposed)
+            return;
+
+        requests?.Cancel();
+        requests?.Dispose();
+        requests = new CancellationTokenSource();
+        var ct = requests.Token;
+        var id = Id;
         loading = true;
         saving = false;
         model = null;
@@ -92,8 +99,16 @@ else
         message = null;
         try
         {
-            var loaded = string.IsNullOrEmpty(Id) ? new BookModel() : await Api.FindAsync(Id);
-            if (disposed || version != loadVersion)
+            BookModel? loaded;
+            if (string.IsNullOrEmpty(id))
+                loaded = new BookModel();
+            else
+            {
+                var dto = await Api.FindAsync(id, ct);
+                loaded = dto is null ? null : BookModel.From(dto);
+            }
+
+            if (ct.IsCancellationRequested)
                 return;
 
             model = loaded;
@@ -104,33 +119,38 @@ else
         }
         catch (HttpRequestException exception)
         {
-            if (!disposed && version == loadVersion)
+            if (!ct.IsCancellationRequested)
                 message = exception.StatusCode is { } status
                     ? $"Api повернув помилку HTTP {(int)status}."
                     : BooksApiClient.UnavailableMessage;
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
         catch (OperationCanceledException)
         {
-            if (!disposed && version == loadVersion)
+            if (!ct.IsCancellationRequested)
                 message = BooksApiClient.TimeoutMessage;
         }
         catch (JsonException)
         {
-            if (!disposed && version == loadVersion)
+            if (!ct.IsCancellationRequested)
                 message = BooksApiClient.InvalidResponseMessage;
         }
         finally
         {
-            if (!disposed && version == loadVersion)
+            if (!ct.IsCancellationRequested)
                 loading = false;
         }
     }
 
     private async Task SaveAsync()
     {
-        if (saving || model is null || editContext is null)
+        if (saving || model is null || editContext is null || requests is null || disposed)
             return;
 
+        var ct = requests.Token;
+        var id = Id;
         var currentContext = editContext;
         saving = true;
         message = null;
@@ -138,11 +158,11 @@ else
 
         try
         {
-            var result = string.IsNullOrEmpty(Id)
-                ? await Api.CreateAsync(model)
-                : await Api.UpdateAsync(model);
+            var result = string.IsNullOrEmpty(id)
+                ? await Api.CreateAsync(model.ToRequest(), ct)
+                : await Api.UpdateAsync(id, model.ToRequest(), ct);
 
-            if (disposed || !ReferenceEquals(currentContext, editContext))
+            if (ct.IsCancellationRequested || !ReferenceEquals(currentContext, editContext))
                 return;
 
             if (result.Ok)
@@ -154,12 +174,21 @@ else
                     serverValidation?.DisplayErrors(result.Errors);
             }
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
         finally
         {
-            if (!disposed && ReferenceEquals(currentContext, editContext))
+            if (!ct.IsCancellationRequested && ReferenceEquals(currentContext, editContext))
                 saving = false;
         }
     }
 
-    public void Dispose() => disposed = true;
+    public void Dispose()
+    {
+        disposed = true;
+        requests?.Cancel();
+        requests?.Dispose();
+        requests = null;
+    }
 }

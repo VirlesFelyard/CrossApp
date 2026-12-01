@@ -1,8 +1,10 @@
+using global::Contracts;
+using Core.Domain;
+
 namespace Api.Contracts;
 
-public sealed record SaveBookRequest(
-    string? Isbn,
-    string? Title,
-    string? Author,
-    int Year,
-    int Copies);
+internal static class SaveBookRequestMapper
+{
+    public static Book ToBook(this SaveBookRequest request, string id) =>
+        Book.Create(id, request.Isbn!, request.Title!, request.Year, request.Author);
+}

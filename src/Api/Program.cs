@@ -1,6 +1,6 @@
 using Api.Endpoints;
 using Api.Errors;
-using Api.Contracts;
+using global::Contracts;
 using Api.Validation;
 using FluentValidation;
 using Core.Abstractions;
