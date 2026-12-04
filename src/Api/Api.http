@@ -1,19 +1,19 @@
 @host = http://localhost:5080
 @id = PASTE_ID_FROM_POST
 
-GET {{host}}/api/books
+GET {{host}}/api/v1/books
 
 ###
-GET {{host}}/api/books?author=Шевченко
+GET {{host}}/api/v1/books?author=Шевченко
 
 ###
-GET {{host}}/api/books?page=1&pageSize=20&search=Кобзар
+GET {{host}}/api/v1/books?page=1&pageSize=20&search=Кобзар
 
 ###
-GET {{host}}/api/books/{{id}}
+GET {{host}}/api/v1/books/{{id}}
 
 ###
-POST {{host}}/api/books
+POST {{host}}/api/v1/books
 Content-Type: application/json
 
 {
@@ -25,7 +25,7 @@ Content-Type: application/json
 }
 
 ###
-PUT {{host}}/api/books/{{id}}
+PUT {{host}}/api/v1/books/{{id}}
 Content-Type: application/json
 
 {
@@ -37,7 +37,7 @@ Content-Type: application/json
 }
 
 ###
-PUT {{host}}/api/books/{{id}}
+PUT {{host}}/api/v1/books/{{id}}
 Content-Type: application/json
 
 {
@@ -49,7 +49,7 @@ Content-Type: application/json
 }
 
 ###
-POST {{host}}/api/books
+POST {{host}}/api/v1/books
 Content-Type: application/json
 
 {
@@ -61,7 +61,7 @@ Content-Type: application/json
 }
 
 ###
-POST {{host}}/api/books
+POST {{host}}/api/v1/books
 Content-Type: application/json
 
 {
@@ -73,11 +73,11 @@ Content-Type: application/json
 }
 
 ###
-POST {{host}}/api/books
+POST {{host}}/api/v1/books
 Content-Type: application/json
 
 ###
-DELETE {{host}}/api/books/{{id}}
+DELETE {{host}}/api/v1/books/{{id}}
 
 ###
-GET {{host}}/api/books/{{id}}
+GET {{host}}/api/v1/books/{{id}}

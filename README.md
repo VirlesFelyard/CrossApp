@@ -7,6 +7,21 @@
 Призначення: облік примірників книг, читачів, їх видачі та повернення.
 
 
+## Архітектура
+
+```text
+Core           — без залежностей від інших проєктів
+Infrastructure -> Core
+Api            -> Core, Infrastructure, Contracts
+Cli            -> Core
+Web            -> Contracts
+Contracts      — без залежностей від інших проєктів
+Core.Tests     -> Core
+Api.Tests      -> Api
+```
+
+Web взаємодіє з Api через HTTP. Core містить `IAsyncBookCatalogStore`, Infrastructure — його реалізацію `EfBookCatalogStore`, Api реєструє її через DI.
+
 ## Blazor-клієнт
 
 Обрано Interactive Server. C#-код виконується на сервері Web, а інтерфейс оновлюється через SignalR. Web працює з даними через HTTP API без прямого доступу до БД.
@@ -31,6 +46,10 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Web -f net10.0 --no-
 - `src/Api/appsettings.json`: `Cors:WebOrigin` — `http://localhost:5090`
 
 CORS потрібний для браузерних запитів WASM до іншого origin. Для server-to-server запитів Interactive Server він не потрібний.
+
+## Версіонування API
+
+Поточна версія — `v1`, маршрути `/api/v1/books`. При несумісних змінах контракту додається `v2`, а `v1` залишається доступною для наявних клієнтів.
 
 ## База даних
 
@@ -66,13 +85,13 @@ dotnet run --project src/Api -f net10.0 -- --urls http://localhost:5080
 **GET - список книг:**
 
 ```bash
-curl -i http://localhost:5080/api/books
+curl -i http://localhost:5080/api/v1/books
 ```
 
 **POST - створення книги:**
 
 ```bash
-curl -i -X POST http://localhost:5080/api/books \
+curl -i -X POST http://localhost:5080/api/v1/books \
   -H "Content-Type: application/json" \
   -d '{"isbn":"9786171234567","title":"Тестова книга","author":"Тестовий автор","year":2024,"copies":2}'
 ```
@@ -80,7 +99,7 @@ curl -i -X POST http://localhost:5080/api/books \
 **PUT - оновлення книги:**
 
 ```bash
-curl -i -X PUT http://localhost:5080/api/books/BOOK_ID \
+curl -i -X PUT http://localhost:5080/api/v1/books/BOOK_ID \
   -H "Content-Type: application/json" \
   -d '{"isbn":"9786171234567","title":"Оновлена книга","author":"Тестовий автор","year":2024,"copies":3}'
 ```
@@ -88,7 +107,7 @@ curl -i -X PUT http://localhost:5080/api/books/BOOK_ID \
 **DELETE - видалення книги:**
 
 ```bash
-curl -i -X DELETE http://localhost:5080/api/books/BOOK_ID
+curl -i -X DELETE http://localhost:5080/api/v1/books/BOOK_ID
 ```
 
 `BOOK_ID` - ідентифікатор книги, отриманий після POST.
@@ -185,78 +204,23 @@ dotnet run --project src/Cli -f net8.0 -- --file data/large.json
 
 ## Структура solution
 
-```
+```text
 CrossApp/
+├── .editorconfig
+├── Directory.Build.props
 ├── CrossApp.sln
 ├── README.md
 ├── data/
-│   ├── mixed.csv
-│   ├── sample.csv
-│   ├── sample.json
-│   ├── bad.json
-│   └── large.json
-├── tests/
-│   └── Core.Tests/
-│       ├── Core.Tests.csproj
-│       ├── CatalogServiceTests.cs
-│       ├── ImportTests.cs
-│       ├── ReportServiceTests.cs
-│       └── TestData.cs
-└── src/
-    ├── Cli/
-    │   ├── Cli.csproj
-    │   ├── Program.cs
-    │   └── Notifications/
-    │       ├── ConsoleSink.cs
-    │       └── FileSink.cs
-    └── Core/
-        ├── Core.csproj
-        ├── EnvironmentInfo.cs
-        ├── SampleData.cs
-        ├── DomainException.cs
-        ├── Abstractions/
-        │   ├── ICatalogImporter.cs
-        │   ├── IBookStore.cs
-        │   └── INotificationSink.cs
-        ├── Domain/
-        │   ├── Book.cs
-        │   ├── BookCopy.cs
-        │   ├── LibraryService.cs
-        │   ├── Loan.cs
-        │   ├── Order.cs
-        │   └── OrderStatus.cs
-        ├── Dto/
-        │   ├── BookDto.cs
-        │   ├── BookCopyDto.cs
-        │   ├── ImportResult.cs
-        │   ├── LibraryItemDto.cs
-        │   ├── LoanDto.cs
-        │   └── ReaderDto.cs
-        ├── Events/
-        │   ├── LibraryChangeKind.cs
-        │   └── LibraryChangeKindEventArgs.cs
-        ├── Import/
-        │   ├── BookCsvImporter.cs
-        │   ├── BookJsonImporter.cs
-        │   ├── DomainImporter.cs
-        │   └── MixedCsvImporter.cs
-        ├── Reports/
-        │   ├── BenchmarkResult.cs
-        │   ├── BookLoanLine.cs
-        │   ├── EnumerableExtensions.cs
-        │   ├── GroupSummary.cs
-        │   ├── OverdueLine.cs
-        │   ├── ReaderLoanLine.cs
-        │   ├── ReportBenchmark.cs
-        │   └── ReportService.cs
-        ├── Services/
-        │   └── LendingService.cs
-        └── Storage/
-            ├── CachingBookStore.cs
-            ├── FileBookStore.cs
-            ├── InMemoryBookStore.cs
-            ├── JsonCatalogImporter.cs
-            └── StoreFactory.cs
+├── src/
+│   ├── Core/
+│   ├── Infrastructure/
+│   ├── Api/
+│   ├── Cli/
+│   ├── Web/
+│   └── Contracts/
+└── tests/
+    ├── Core.Tests/
+    └── Api.Tests/
 ```
 
 ## Формат CSV

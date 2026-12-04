@@ -14,7 +14,7 @@ public sealed class BooksApiClient(HttpClient http)
 
     public async Task<List<BookDto>> ListAsync(string? author, string? sort, CancellationToken ct = default)
     {
-        var url = QueryHelpers.AddQueryString("api/books", new Dictionary<string, string?>
+        var url = QueryHelpers.AddQueryString("api/v1/books", new Dictionary<string, string?>
         {
             ["author"] = string.IsNullOrWhiteSpace(author) ? null : author.Trim(),
             ["sort"] = string.IsNullOrWhiteSpace(sort) ? null : sort
@@ -27,20 +27,20 @@ public sealed class BooksApiClient(HttpClient http)
 
     public async Task<BookDto> FindAsync(string id, CancellationToken ct = default)
     {
-        using var response = await http.GetAsync($"api/books/{Uri.EscapeDataString(id)}", ct);
+        using var response = await http.GetAsync($"api/v1/books/{Uri.EscapeDataString(id)}", ct);
         await EnsureSuccessAsync(response, ct);
         return await response.Content.ReadFromJsonAsync<BookDto>(ct)
             ?? throw new JsonException(InvalidResponseMessage);
     }
 
     public Task<ApiResult> CreateAsync(SaveBookRequest model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/books", model, ct);
+        SendAsync(HttpMethod.Post, "api/v1/books", model, ct);
 
     public Task<ApiResult> UpdateAsync(string id, SaveBookRequest model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/books/{Uri.EscapeDataString(id)}", model, ct);
+        SendAsync(HttpMethod.Put, $"api/v1/books/{Uri.EscapeDataString(id)}", model, ct);
 
     public Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Delete, $"api/books/{Uri.EscapeDataString(id)}", null, ct);
+        SendAsync(HttpMethod.Delete, $"api/v1/books/{Uri.EscapeDataString(id)}", null, ct);
 
     private async Task<ApiResult> SendAsync(
         HttpMethod method, string url, SaveBookRequest? model, CancellationToken ct)

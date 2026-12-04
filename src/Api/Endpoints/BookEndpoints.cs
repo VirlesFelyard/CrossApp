@@ -10,7 +10,7 @@ public static class BookEndpoints
 {
     public static void MapBooks(this WebApplication app)
     {
-        var group = app.MapGroup("/api/books").WithTags("Books");
+        var group = app.MapGroup("/api/v1/books").WithTags("Books");
 
         group.MapGet("", async Task<Results<Ok<BookDto[]>, Ok<PagedBooksResponse>, ValidationProblem>> (
             string? author, int? page, int? pageSize, string? search, string? sort,
@@ -86,7 +86,7 @@ public static class BookEndpoints
                 return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
                     title: "Конфлікт даних.", detail: "Книга з таким ISBN вже існує.");
 
-            return TypedResults.Created($"/api/books/{book.Id}",
+            return TypedResults.Created($"/api/v1/books/{book.Id}",
                 new BookCatalogEntry(book, request.Copies).ToDto());
         }).AddEndpointFilter<SaveBookValidationFilter>()
             .ProducesProblem(StatusCodes.Status409Conflict);

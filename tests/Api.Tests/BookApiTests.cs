@@ -26,7 +26,7 @@ public sealed class BookApiTests
             using var factory = new TestApiFactory(connectionString);
             using var client = factory.CreateClient();
 
-            using var created = await client.PostAsJsonAsync("/api/books", new
+            using var created = await client.PostAsJsonAsync("/api/v1/books", new
             {
                 isbn = "9786171234567",
                 title = "Тестова книга",
