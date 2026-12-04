@@ -1,4 +1,3 @@
-
 using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
@@ -180,9 +179,9 @@ public sealed class LendingService
     public async Task<int> ImportAsync(
         ICatalogImporter importer,
         string path,
+        IProgress<int>? progress = null,
         CancellationToken userToken = default,
-        CancellationToken timeoutToken = default,
-        IProgress<int>? progress = null)
+        CancellationToken timeoutToken = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

@@ -1,4 +1,3 @@
-using Core;
 using Core.Dto;
 
 namespace Core.Domain;
@@ -85,4 +84,3 @@ public sealed class BookCopy
     public override string ToString() =>
         $"{Id} | ISBN: {Isbn} | Виданий: {IsIssued}";
 }
-

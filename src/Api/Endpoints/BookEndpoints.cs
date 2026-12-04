@@ -66,48 +66,56 @@ public static class BookEndpoints
             return TypedResults.Ok(new PagedBooksResponse(items, sorted.Length));
         });
 
-        group.MapGet("/{id}", async Task<Results<Ok<BookDto>, NotFound>> (
+        group.MapGet("/{id}", async Task<Results<Ok<BookDto>, ProblemHttpResult>> (
             string id, IAsyncBookCatalogStore store, CancellationToken cancellationToken) =>
         {
             var entry = await store.GetByIdAsync(id, cancellationToken);
             if (entry is null)
-                return TypedResults.NotFound();
+                return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound,
+                    title: "Книгу не знайдено.", detail: $"Книгу з ID {id} не знайдено.");
 
             return TypedResults.Ok(entry.ToDto());
-        });
+        }).ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPost("", async Task<Results<Created<BookDto>, ValidationProblem, Conflict>> (
+        group.MapPost("", async Task<Results<Created<BookDto>, ValidationProblem, ProblemHttpResult>> (
             SaveBookRequest request, IAsyncBookCatalogStore store, CancellationToken cancellationToken) =>
         {
             var book = request.ToBook(Guid.NewGuid().ToString("N"));
 
             if (!await store.AddAsync(book, request.Copies, cancellationToken))
-                return TypedResults.Conflict();
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "Конфлікт даних.", detail: "Книга з таким ISBN вже існує.");
 
             return TypedResults.Created($"/api/books/{book.Id}",
                 new BookCatalogEntry(book, request.Copies).ToDto());
-        }).AddEndpointFilter<SaveBookValidationFilter>();
+        }).AddEndpointFilter<SaveBookValidationFilter>()
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
-        group.MapPut("/{id}", async Task<Results<Ok<BookDto>, NotFound, ValidationProblem>> (
+        group.MapPut("/{id}", async Task<Results<Ok<BookDto>, ProblemHttpResult, ValidationProblem>> (
             string id, SaveBookRequest request, IAsyncBookCatalogStore store,
             CancellationToken cancellationToken) =>
         {
             var replacement = request.ToBook(id);
 
             if (!await store.UpdateAsync(replacement, request.Copies, cancellationToken))
-                return TypedResults.NotFound();
+                return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound,
+                    title: "Книгу не знайдено.", detail: $"Книгу з ID {id} не знайдено.");
 
             return TypedResults.Ok(
                 new BookCatalogEntry(replacement, request.Copies).ToDto());
-        }).AddEndpointFilter<SaveBookValidationFilter>();
+        }).AddEndpointFilter<SaveBookValidationFilter>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
-        group.MapDelete("/{id}", async Task<Results<NoContent, NotFound>> (
+        group.MapDelete("/{id}", async Task<Results<NoContent, ProblemHttpResult>> (
             string id, IAsyncBookCatalogStore store, CancellationToken cancellationToken) =>
         {
             if (!await store.DeleteAsync(id, cancellationToken))
-                return TypedResults.NotFound();
+                return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound,
+                    title: "Книгу не знайдено.", detail: $"Книгу з ID {id} не знайдено.");
 
             return TypedResults.NoContent();
-        });
+        }).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 }

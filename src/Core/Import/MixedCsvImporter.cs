@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Dto;
 
 namespace Core.Import;
@@ -27,7 +28,7 @@ public static class MixedCsvImporter
                         parts[1],
                         parts[2],
                         parts[3],
-                        int.Parse(parts[4])),
+                        int.Parse(parts[4], CultureInfo.CurrentCulture)),
 
                 "R" when parts.Length == 4 =>
                     new ReaderDto(

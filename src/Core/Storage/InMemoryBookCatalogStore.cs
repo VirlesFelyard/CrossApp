@@ -1,9 +1,9 @@
-using Core;
 using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
 
+[Obsolete("Замінено EfBookCatalogStore у lab11. Не використовується в DI або тестах.")]
 public sealed class InMemoryBookCatalogStore : IAsyncBookCatalogStore
 {
     private readonly object _sync = new();

@@ -185,8 +185,8 @@ else if (items.Count > 0)
         catch (HttpRequestException exception)
         {
             if (!ct.IsCancellationRequested)
-                error = exception.StatusCode is { } status
-                    ? $"Api повернув помилку HTTP {(int)status}."
+                error = exception.StatusCode is not null
+                    ? exception.Message
                     : BooksApiClient.UnavailableMessage;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

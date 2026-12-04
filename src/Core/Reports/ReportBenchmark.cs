@@ -17,7 +17,7 @@ public static class ReportBenchmark
         return new BenchmarkResult(count, withoutToList, withToList);
     }
 
-    private static double Measure(Func<IReadOnlyList<ReaderLoanLine>> report)
+    private static double Measure(Func<List<ReaderLoanLine>> report)
     {
         report();
 
@@ -28,7 +28,7 @@ public static class ReportBenchmark
         return stopwatch.Elapsed.TotalMilliseconds;
     }
 
-    private static IReadOnlyList<ReaderLoanLine> WithoutToList(
+    private static List<ReaderLoanLine> WithoutToList(
         List<Loan> loans,
         DateTime today) =>
         loans
@@ -38,7 +38,7 @@ public static class ReportBenchmark
             .TopBy(line => line.Loans, line => line.ReaderId, 5)
             .ToList();
 
-    private static IReadOnlyList<ReaderLoanLine> WithToList(
+    private static List<ReaderLoanLine> WithToList(
         List<Loan> loans,
         DateTime today) =>
         loans

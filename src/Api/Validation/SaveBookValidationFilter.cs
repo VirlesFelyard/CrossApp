@@ -1,5 +1,6 @@
-using global::Contracts;
+using System.Text.Json;
 using FluentValidation;
+using global::Contracts;
 
 namespace Api.Validation;
 
@@ -23,7 +24,7 @@ public sealed class SaveBookValidationFilter : IEndpointFilter
         if (!result.IsValid)
         {
             var errors = result.Errors
-                .GroupBy(error => error.PropertyName)
+                .GroupBy(error => JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName))
                 .ToDictionary(group => group.Key,
                     group => group.Select(error => error.ErrorMessage).ToArray());
             return TypedResults.ValidationProblem(errors);

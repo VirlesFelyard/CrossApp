@@ -6,6 +6,6 @@ public interface ICatalogImporter
 {
     IAsyncEnumerable<Book> LoadAsync(
         string path,
-        CancellationToken ct = default,
-        IProgress<int>? progress = null);
+        IProgress<int>? progress = null,
+        CancellationToken ct = default);
 }

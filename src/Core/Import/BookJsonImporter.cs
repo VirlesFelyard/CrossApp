@@ -3,8 +3,14 @@ using Core.Dto;
 
 namespace Core.Import;
 
+[Obsolete("Замінено потоковим JsonCatalogImporter у lab08. Не використовується поточними клієнтами.")]
 public static class BookJsonImporter
 {
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public static ImportResult<BookDto> Load(string path)
     {
         var items = new List<BookDto>();
@@ -42,11 +48,7 @@ public static class BookJsonImporter
                     continue;
                 }
 
-                BookDto? book = element.Deserialize<BookDto>(
-                    new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    });
+                BookDto? book = element.Deserialize<BookDto>(Options);
 
                 if (book is null)
                 {

@@ -7,9 +7,11 @@
   <PropertyGroup>
     <UserSecretsId>bf48dac1-cdf8-4f59-8899-5304e24cf434</UserSecretsId>
     <OutputType>Exe</OutputType>
-	<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
 
   <ItemGroup>

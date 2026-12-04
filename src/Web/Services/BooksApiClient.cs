@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using global::Contracts;
 using Microsoft.AspNetCore.WebUtilities;
@@ -20,17 +19,16 @@ public sealed class BooksApiClient(HttpClient http)
             ["author"] = string.IsNullOrWhiteSpace(author) ? null : author.Trim(),
             ["sort"] = string.IsNullOrWhiteSpace(sort) ? null : sort
         });
-        return await http.GetFromJsonAsync<List<BookDto>>(url, ct)
+        using var response = await http.GetAsync(url, ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<List<BookDto>>(ct)
             ?? throw new JsonException(InvalidResponseMessage);
     }
 
-    public async Task<BookDto?> FindAsync(string id, CancellationToken ct = default)
+    public async Task<BookDto> FindAsync(string id, CancellationToken ct = default)
     {
         using var response = await http.GetAsync($"api/books/{Uri.EscapeDataString(id)}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
-
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(response, ct);
         return await response.Content.ReadFromJsonAsync<BookDto>(ct)
             ?? throw new JsonException(InvalidResponseMessage);
     }
@@ -57,33 +55,18 @@ public sealed class BooksApiClient(HttpClient http)
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);
 
-            if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Книгу не знайдено. Можливо, її вже видалили.");
+            var problem = await ReadProblemAsync(response, ct);
+            var message = GetProblemMessage(problem, response.StatusCode);
+            if (response.StatusCode == HttpStatusCode.BadRequest && problem?.Errors is { Count: > 0 })
+                return new ApiResult(false, "Дані не пройшли серверну перевірку. Виправте поля форми.", problem.Errors);
 
-            if (response.StatusCode == HttpStatusCode.BadRequest)
-            {
-                var problem = await ReadProblemAsync(response, ct);
-                return new ApiResult(false, method == HttpMethod.Delete
-                    ? "Не вдалося видалити книгу: Api відхилив запит."
-                    : "Дані не пройшли серверну перевірку. Виправте поля форми.", problem?.Errors);
-            }
-
-            if (response.StatusCode == HttpStatusCode.Conflict)
-            {
-                var problem = await ReadProblemAsync(response, ct);
-                var message = string.IsNullOrWhiteSpace(problem?.Detail)
-                    ? (method == HttpMethod.Delete
-                        ? "Не вдалося видалити книгу: конфлікт даних."
-                        : "Не вдалося зберегти книгу: конфлікт даних. Перевірте, чи не зайнятий ISBN.")
-                    : problem.Detail;
-                return new ApiResult(false, message);
-            }
-
-            return new ApiResult(false, $"Api повернув помилку HTTP {(int)response.StatusCode}.");
+            return new ApiResult(false, message);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException exception)
         {
-            return new ApiResult(false, UnavailableMessage);
+            return new ApiResult(false, exception.StatusCode is not null
+                ? exception.Message
+                : UnavailableMessage);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -91,7 +74,27 @@ public sealed class BooksApiClient(HttpClient http)
         }
     }
 
-    private static async Task<ValidationProblemResponse?> ReadProblemAsync(
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (response.IsSuccessStatusCode)
+            return;
+
+        var problem = await ReadProblemAsync(response, ct);
+        throw new HttpRequestException(GetProblemMessage(problem, response.StatusCode), null, response.StatusCode);
+    }
+
+    private static string GetProblemMessage(ProblemResponse? problem, HttpStatusCode status)
+    {
+        if (!string.IsNullOrWhiteSpace(problem?.Detail))
+            return problem.Detail;
+
+        if (!string.IsNullOrWhiteSpace(problem?.Title))
+            return problem.Title;
+
+        return $"Api повернув помилку HTTP {(int)status}.";
+    }
+
+    private static async Task<ProblemResponse?> ReadProblemAsync(
         HttpResponseMessage response, CancellationToken ct)
     {
         if (response.Content.Headers.ContentLength == 0)
@@ -99,7 +102,7 @@ public sealed class BooksApiClient(HttpClient http)
 
         try
         {
-            return await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
+            return await response.Content.ReadFromJsonAsync<ProblemResponse>(ct);
         }
         catch (JsonException)
         {
