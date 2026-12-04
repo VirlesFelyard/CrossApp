@@ -6,11 +6,12 @@ namespace Cli.Commands;
 
 public static class ApplicationCommands
 {
+    private static readonly string[] Commands = ["export", "import", "config"];
+
     public static bool TryRun(string[] args)
     {
         if (args.Length == 0 ||
-            !new[] { "export", "import", "config" }
-                .Contains(args[0], StringComparer.OrdinalIgnoreCase))
+            !Commands.Contains(args[0], StringComparer.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -58,7 +59,7 @@ public static class ApplicationCommands
                     var copies = source.ListCopies();
                     Console.WriteLine($"Імпортовано книг: {books.Count}");
                     Console.WriteLine($"Імпортовано примірників: {copies.Count}");
-                    Console.WriteLine($"Приклад: {books.FirstOrDefault()?.Title ?? "каталог порожній"}");
+                    Console.WriteLine($"Приклад: {(books.Count > 0 ? books[0].Title : "каталог порожній")}");
                     break;
             }
         }

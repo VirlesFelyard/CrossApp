@@ -23,9 +23,8 @@ public sealed class StorageOptions
             FileName != Path.GetFileName(FileName) ||
             FileName is "." or "..")
         {
-            throw new ArgumentException(
-                "Storage:FileName має бути лише назвою файлу, без шляху.",
-                nameof(FileName));
+            throw new InvalidOperationException(
+                "Storage:FileName має бути лише назвою файлу, без шляху.");
         }
 
         string root = Path.IsPathRooted(DataPath)

@@ -1,4 +1,3 @@
-using Core;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Core.Abstractions;
@@ -16,8 +15,8 @@ public sealed class JsonCatalogImporter : ICatalogImporter
 
     public async IAsyncEnumerable<Book> LoadAsync(
         string path,
-        [EnumeratorCancellation] CancellationToken ct = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null,
+        [EnumeratorCancellation] CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ct.ThrowIfCancellationRequested();

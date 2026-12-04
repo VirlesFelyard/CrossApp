@@ -1,6 +1,5 @@
 using Core;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Errors;
 
@@ -12,14 +11,10 @@ public sealed class DomainExceptionHandler : IExceptionHandler
         if (exception is not DomainException domainException)
             return false;
 
-        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
-        httpContext.Response.ContentType = "application/problem+json";
-        await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = "Конфлікт доменних правил.",
-            Detail = domainException.Message
-        }, cancellationToken);
+        await Results.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Конфлікт доменних правил.",
+            detail: domainException.Message).ExecuteAsync(httpContext);
 
         return true;
     }

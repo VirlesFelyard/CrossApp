@@ -5,10 +5,12 @@ namespace Core.Tests;
 
 public sealed class ReportServiceTests
 {
+    private static readonly string[] ExpectedReaderIds = ["R-001", "R-002"];
+
     [Theory]
     [InlineData(2026, 10, 19, 0)]
     [InlineData(2026, 10, 30, 1)]
-    public void Overdue_CountsOnlyActivePastDueLoans(
+    public void OverdueCountsOnlyActivePastDueLoans(
         int year,
         int month,
         int day,
@@ -24,7 +26,7 @@ public sealed class ReportServiceTests
     }
 
     [Fact]
-    public void TopReaders_IsDeterministic()
+    public void TopReadersIsDeterministic()
     {
         var result = ReportService.TopReaders(
             TestData.Readers(),
@@ -32,7 +34,7 @@ public sealed class ReportServiceTests
             2);
 
         Assert.Equal(
-            new[] { "R-001", "R-002" },
+            ExpectedReaderIds,
             result.Select(line => line.ReaderId));
     }
 }

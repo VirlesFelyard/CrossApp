@@ -1,5 +1,5 @@
-using global::Contracts;
 using FluentValidation;
+using global::Contracts;
 
 namespace Api.Validation;
 

@@ -1,25 +1,26 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Cli.Commands;
+using Cli.Configuration;
+using Cli.Notifications;
 using Core;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
+using Core.Events;
 using Core.Import;
+using Core.Reports;
 using Core.Services;
 using Core.Storage;
-using Core.Events;
-using Core.Reports;
-using Cli.Notifications;
-using Cli.Commands;
-using Cli.Configuration;
 
 Console.OutputEncoding = Encoding.UTF8;
 
 if (ApplicationCommands.TryRun(args))
     return;
 
-string? reportCommand = args.FirstOrDefault(arg => !arg.StartsWith("--"));
+string? reportCommand = args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal));
 
 if (reportCommand is not null && reportCommand.StartsWith("report-", StringComparison.Ordinal))
 {
@@ -45,19 +46,13 @@ var systemInfo = new
 
 if (args.Contains("--json"))
 {
-    var options = new JsonSerializerOptions
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
     Console.WriteLine(
-        JsonSerializer.Serialize(systemInfo, options));
+        JsonSerializer.Serialize(systemInfo, CliJsonOptions.Indented));
 }
 else if (args.Contains("--mixed"))
 {
     string path = ResolveDemoDataPath(
-        args.FirstOrDefault(arg => !arg.StartsWith("--")),
+        args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal)),
         "mixed.csv");
 
     if (!File.Exists(path))
@@ -167,7 +162,7 @@ static string ResolveDemoDataPath(string? relativeOrAbsolute, string defaultFile
 static async Task RunAsyncImport(string[] args)
 {
     string dataPath = ResolveDemoDataPath(
-        args.FirstOrDefault(arg => !arg.StartsWith("--")),
+        args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal)),
         "sample.json");
 
     var service = new LendingService(new InMemoryBookStore());
@@ -188,9 +183,9 @@ static async Task RunAsyncImport(string[] args)
         int added = await service.ImportAsync(
             new JsonCatalogImporter(),
             dataPath,
+            progress,
             userCts.Token,
-            timeoutCts.Token,
-            progress);
+            timeoutCts.Token);
 
         Console.WriteLine();
         Console.WriteLine($"Імпортовано записів: {added}");
@@ -370,7 +365,7 @@ static void RunStorageDemo(string[] args)
         copy = service.AllCopies()[0];
     }
 
-    service.IssueCopy(copy.Id,"R-001",DateTime.Today.AddDays(14));
+    service.IssueCopy(copy.Id, "R-001", DateTime.Today.AddDays(14));
     Console.WriteLine($"Після видачі: {service.AllCopies().First(item => item.Id == copy.Id)}");
     service.ReturnCopy(copy.Id);
     Console.WriteLine($"Після повернення: {service.AllCopies().First(item => item.Id == copy.Id)}");
@@ -615,7 +610,6 @@ static void RunCrossEntityInvariantDemo()
     Console.WriteLine("Перевірка максимальної кількості відкритих видач");
     Console.WriteLine();
 
-    var service = new LibraryService();
     var loans = new List<Loan>();
 
     for (int i = 1; i <= 5; i++)
@@ -624,7 +618,7 @@ static void RunCrossEntityInvariantDemo()
             $"C-{i:000}",
             $"978-617-000-{i:000}");
 
-        loans.Add(service.IssueBook(
+        loans.Add(LibraryService.IssueBook(
             copy,
             $"L-{i:000}",
             "R-001",
@@ -640,7 +634,7 @@ static void RunCrossEntityInvariantDemo()
 
     TryDo(
         "Шоста видача для того самого читача",
-        () => service.IssueBook(
+        () => LibraryService.IssueBook(
             sixthCopy,
             "L-006",
             "R-001",
@@ -763,10 +757,10 @@ static void RunEventsDemo()
                 $"Примірник {e.CopyId} повернуто. " +
                 $"Читач: {e.ReaderId ?? "невідомий"}, " +
                 $"строк повернення: " +
-                $"{e.DueDate?.ToString("yyyy-MM-dd") ?? "невідомий"}",
+                $"{e.DueDate?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "невідомий"}",
 
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(e.Kind))
+            _ => throw new InvalidOperationException(
+                $"Невідомий тип події: {e.Kind}")
         };
 
         Console.WriteLine(line);
@@ -931,6 +925,15 @@ static void TryDo(
         Console.WriteLine(
             $"{title}: {ex.GetType().Name} — {ex.Message}");
     }
+}
+
+file static class CliJsonOptions
+{
+    public static readonly JsonSerializerOptions Indented = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 }
 
 sealed class ConsoleImportProgress : IProgress<int>

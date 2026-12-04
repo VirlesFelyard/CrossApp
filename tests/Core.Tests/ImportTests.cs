@@ -10,7 +10,7 @@ namespace Core.Tests;
 public sealed class ImportTests
 {
     [Fact]
-    public async Task ImportAsync_WhenAlreadyCancelled_Throws()
+    public async Task ImportAsyncWhenAlreadyCancelledThrows()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -20,11 +20,11 @@ public sealed class ImportTests
             () => service.ImportAsync(
                 new JsonCatalogImporter(),
                 "any.json",
-                cts.Token));
+                userToken: cts.Token));
     }
 
     [Fact]
-    public async Task ImportAsync_WhenTimeoutExpires_CancelsByTimeout()
+    public async Task ImportAsyncWhenTimeoutExpiresCancelsByTimeout()
     {
         using var userCts = new CancellationTokenSource();
         using var timeoutCts = new CancellationTokenSource();
@@ -36,15 +36,15 @@ public sealed class ImportTests
             () => service.ImportAsync(
                 new SlowCatalogImporter(),
                 "unused.json",
-                userCts.Token,
-                timeoutCts.Token));
+                userToken: userCts.Token,
+                timeoutToken: timeoutCts.Token));
 
         Assert.False(userCts.IsCancellationRequested);
         Assert.True(timeoutCts.IsCancellationRequested);
     }
 
     [Fact]
-    public async Task ImportAsync_StreamingImport_Reports100Percent()
+    public async Task ImportAsyncStreamingImportReports100Percent()
     {
         string path = Path.GetTempFileName();
 
@@ -93,8 +93,8 @@ public sealed class ImportTests
     {
         public async IAsyncEnumerable<Book> LoadAsync(
             string path,
-            [EnumeratorCancellation] CancellationToken ct = default,
-            IProgress<int>? progress = null)
+            IProgress<int>? progress = null,
+            [EnumeratorCancellation] CancellationToken ct = default)
         {
             await Task.Delay(TimeSpan.FromSeconds(5), ct);
             yield break;

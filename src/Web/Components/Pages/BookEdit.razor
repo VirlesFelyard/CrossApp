@@ -105,7 +105,7 @@ else
             else
             {
                 var dto = await Api.FindAsync(id, ct);
-                loaded = dto is null ? null : BookModel.From(dto);
+                loaded = BookModel.From(dto);
             }
 
             if (ct.IsCancellationRequested)
@@ -120,8 +120,8 @@ else
         catch (HttpRequestException exception)
         {
             if (!ct.IsCancellationRequested)
-                message = exception.StatusCode is { } status
-                    ? $"Api повернув помилку HTTP {(int)status}."
+                message = exception.StatusCode is not null
+                    ? exception.Message
                     : BooksApiClient.UnavailableMessage;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

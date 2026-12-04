@@ -1,4 +1,3 @@
-using Core;
 using Core.Domain;
 using Core.Events;
 using Core.Services;
@@ -10,7 +9,7 @@ namespace Core.Tests;
 public sealed class CatalogServiceTests
 {
     [Fact]
-    public void Return_WhenCopyIsNotIssued_ThrowsDomainException_AndKeepsState()
+    public void ReturnWhenCopyIsNotIssuedThrowsDomainExceptionAndKeepsState()
     {
         BookCopy copy = BookCopy.Create("C-001", "978-617-000-001");
 
@@ -19,7 +18,7 @@ public sealed class CatalogServiceTests
     }
 
     [Fact]
-    public void AddBook_RaisesChangedExactlyOnce()
+    public void AddBookRaisesChangedExactlyOnce()
     {
         var service = new LendingService(new InMemoryBookStore());
         var events = new List<LibraryChangedEventArgs>();

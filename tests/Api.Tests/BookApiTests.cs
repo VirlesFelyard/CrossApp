@@ -11,7 +11,7 @@ namespace Api.Tests;
 public sealed class BookApiTests
 {
     [Fact]
-    public async Task PostBook_ThenGetLocation_Returns201And200()
+    public async Task PostBookThenGetLocationReturns201And200()
     {
         var directory = Directory.CreateTempSubdirectory("crossapp-tests-");
 

@@ -5,7 +5,10 @@ public sealed record ApiResult(
     string? Message = null,
     Dictionary<string, string[]>? Errors = null);
 
-public sealed record ValidationProblemResponse(
+public sealed record ProblemResponse(
+    string? Type,
     string? Title,
-    Dictionary<string, string[]>? Errors,
-    string? Detail);
+    int? Status,
+    string? Detail,
+    string? Instance,
+    Dictionary<string, string[]>? Errors);

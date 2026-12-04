@@ -28,13 +28,13 @@ public static class DomainImporter
             {
                 errors.Add(
                     $"ID '{dto.Id}': " +
-                    $"{ex.GetType().Name} — {ex.Message}");
+                    $"{ex.GetType().Name} â€” {ex.Message}");
             }
             catch (ArgumentException ex)
             {
                 errors.Add(
                     $"ID '{dto.Id}': " +
-                    $"{ex.GetType().Name} — {ex.Message}");
+                    $"{ex.GetType().Name} â€” {ex.Message}");
             }
         }
 

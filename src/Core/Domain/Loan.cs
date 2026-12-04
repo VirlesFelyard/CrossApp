@@ -1,4 +1,4 @@
-using Core;
+using System.Globalization;
 using Core.Dto;
 
 namespace Core.Domain;
@@ -138,7 +138,6 @@ public sealed class Loan
         $"{Id} | Примірник: {CopyId} | Читач: {ReaderId} | " +
         $"Видано: {IssuedOn:d} | Повернено: " +
         (ReturnedOn.HasValue
-            ? ReturnedOn.Value.ToString("d")
+            ? ReturnedOn.Value.ToString("d", CultureInfo.CurrentCulture)
             : "ще не повернено");
 }
-

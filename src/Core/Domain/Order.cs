@@ -1,5 +1,3 @@
-using Core;
-
 namespace Core.Domain;
 
 public sealed class Order

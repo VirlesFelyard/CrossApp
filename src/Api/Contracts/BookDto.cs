@@ -1,5 +1,5 @@
-using global::Contracts;
 using Core.Abstractions;
+using global::Contracts;
 
 namespace Api.Contracts;
 
