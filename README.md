@@ -1,263 +1,201 @@
-# CrossApp
+# 📘 ResourceMonitor
 
-Наскрізний проєкт з крос-платформного програмування.
+> Кросплатформний настільний застосунок для моніторингу системних ресурсів, аналізу змін навантаження та перегляду інформації про запущені процеси.
 
-Предметна область: Бібліотека. Сутності: Book, BookCopy, Reader, Loan.
+---
 
-Призначення: облік примірників книг, читачів, їх видачі та повернення.
+## 👤 Автор
 
+- **ПІБ**: Срогий Олександр
+- **Група**: ФЕІ-36
+- **Керівник**: ас. Галяткін О.О.
+- **Рік виконання**: 2026
+- **Тема курсової роботи**: Розробка кросплатформного програмного засобу для моніторингу системних ресурсів на платформі .NET
 
-## Архітектура
+---
 
-```text
-Core           — без залежностей від інших проєктів
-Infrastructure -> Core
-Api            -> Core, Infrastructure, Contracts
-Cli            -> Core
-Web            -> Contracts
-Contracts      — без залежностей від інших проєктів
-Core.Tests     -> Core
-Api.Tests      -> Api
-```
+## 📌 Загальна інформація
 
-Web взаємодіє з Api через HTTP. Core містить `IAsyncBookCatalogStore`, Infrastructure — його реалізацію `EfBookCatalogStore`, Api реєструє її через DI.
+- **Тип проєкту**: кросплатформний настільний застосунок
+- **Мова програмування**: C#
+- **Платформа**: .NET 10
+- **Фреймворки та бібліотеки**: Avalonia UI 11, CommunityToolkit.Mvvm, LiveCharts2, Microsoft.Data.Sqlite, xUnit
+- **Архітектура**: багатошарова, з використанням MVVM для графічного інтерфейсу
+- **Цільові платформи**: Windows x64, Linux x64, macOS ARM64
+- **Зберігання даних**: SQLite в оперативній пам’яті для історії поточного сеансу та JSON для користувацьких налаштувань
 
-## Blazor-клієнт
+---
 
-Обрано Interactive Server. C#-код виконується на сервері Web, а інтерфейс оновлюється через SignalR. Web працює з даними через HTTP API без прямого доступу до БД.
+## 🧠 Опис функціоналу
 
-### Запуск
+- Моніторинг загальної завантаженості CPU та окремих логічних процесорів.
+- Відображення використання оперативної пам’яті, дискової та мережевої активності.
+- Побудова графіків системних показників за останні 60 секунд.
+- Перегляд інформації про систему, дискові томи та мережеві інтерфейси.
+- Перегляд, пошук і сортування запущених процесів.
+- Виявлення різких змін навантаження CPU та RAM із визначенням процесів, які могли бути пов’язані з їх виникненням.
+- Відображення попереджувальних і критичних подій у журналі.
+- Налаштування інтервалу опитування, порогів аналізу та теми оформлення.
 
-Термінал 1 (Api, порт 5080):
+---
 
-```bash
-ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Api -f net10.0 --no-launch-profile -- --urls http://localhost:5080
-```
+## 🧱 Опис основних класів і файлів
 
-Термінал 2 (Web, порт 5090):
+Вихідний код розміщено в каталозі `src/`, а модульні тести — у `tests/`.
 
-```bash
-ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Web -f net10.0 --no-launch-profile -- --urls http://localhost:5090
-```
+| Проєкт | Призначення |
+|---|---|
+| `ResourceMonitor.Core` | Моделі даних, інтерфейси та налаштування |
+| `ResourceMonitor.Application` | Моніторинг, обчислення показників та аналіз навантаження |
+| `ResourceMonitor.Infrastructure` | Платформозалежний збір даних та робота зі сховищами |
+| `ResourceMonitor.Desktop` | Графічний інтерфейс і запуск застосунку |
+| `ResourceMonitor.Tests` | Модульне тестування |
 
-### Конфігурація
+| Клас / файл | Призначення |
+|---|---|
+| `Models.cs` | Моделі системних показників і подій |
+| `Interfaces.cs` | Інтерфейси отримання та збереження даних |
+| `MonitorSettings.cs` | Параметри моніторингу та їх перевірка |
+| `MonitorService.cs` | Організація циклу збору й обробки даних |
+| `CounterMath.cs` | Розрахунок показників за лічильниками |
+| `ProcessTracker.cs` | Обчислення показників окремих процесів |
+| `TransferTracker.cs` | Розрахунок швидкостей обміну даними |
+| `LoadAnalyzer.cs` | Виявлення різких змін навантаження |
+| `LinuxProvider.cs`, `WindowsProvider.cs`, `MacProvider.cs` | Отримання системних даних відповідної ОС |
+| `SqliteHistoryStore.cs` | Збереження вимірювань і подій поточного сеансу |
+| `JsonSettingsStore.cs` | Збереження та завантаження налаштувань |
+| `MainViewModel.cs` | Взаємодія моніторингу з графічним інтерфейсом |
+| `MainWindow.axaml` | Розмітка головного вікна |
+| `Program.cs` | Точка входу в застосунок |
 
-- `src/Web/appsettings.json`: `Api:BaseUrl` — `http://localhost:5080`
-- `src/Api/appsettings.json`: `Cors:WebOrigin` — `http://localhost:5090`
+---
 
-CORS потрібний для браузерних запитів WASM до іншого origin. Для server-to-server запитів Interactive Server він не потрібний.
+## ▶️ Як запустити проєкт з нуля
 
-## Версіонування API
+### 1. Встановлення інструментів
 
-Поточна версія — `v1`, маршрути `/api/v1/books`. При несумісних змінах контракту додається `v2`, а `v1` залишається доступною для наявних клієнтів.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (версія SDK від 10.0.100).
+- Git для клонування репозиторію.
+- Windows x64, Linux x64 або macOS ARM64 (Apple Silicon).
+- Для Linux — графічна сесія та бібліотеки X11 і fontconfig.
 
-## База даних
+Окреме встановлення сервера бази даних і створення файлів конфігурації не потрібні.
 
-База даних SQLite зберігається у файлі `data/app.db`.
-
-Ключ конфігурації: `ConnectionStrings:AppDb`.
-
-Значення за замовчуванням:
-`Data Source=data/app.db`
-
-### Міграції
-
-Створення міграції:
-dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api
-
-Застосування міграцій:
-dotnet ef database update --project src/Infrastructure --startup-project src/Api
-
-### Скидання бази даних
-
-1. Зупинити API.
-2. Видалити файл `data/app.db`.
-3. Виконати команду `dotnet ef database update --project src/Infrastructure --startup-project src/Api`.
-
-### Запуск  API
-
-```bash
-dotnet run --project src/Api -f net10.0 -- --urls http://localhost:5080
-```
-
-### Приклади curl
-
-**GET - список книг:**
-
-```bash
-curl -i http://localhost:5080/api/v1/books
-```
-
-**POST - створення книги:**
+### 2. Клонування репозиторію
 
 ```bash
-curl -i -X POST http://localhost:5080/api/v1/books \
-  -H "Content-Type: application/json" \
-  -d '{"isbn":"9786171234567","title":"Тестова книга","author":"Тестовий автор","year":2024,"copies":2}'
+git clone https://github.com/VirlesFelyard/ResourceMonitor.git
+cd ResourceMonitor
 ```
 
-**PUT - оновлення книги:**
+### 3. Відновлення залежностей
 
 ```bash
-curl -i -X PUT http://localhost:5080/api/v1/books/BOOK_ID \
-  -H "Content-Type: application/json" \
-  -d '{"isbn":"9786171234567","title":"Оновлена книга","author":"Тестовий автор","year":2024,"copies":3}'
+dotnet restore ResourceMonitor.sln
 ```
 
-**DELETE - видалення книги:**
+### 4. Запуск застосунку
 
 ```bash
-curl -i -X DELETE http://localhost:5080/api/v1/books/BOOK_ID
+dotnet run --project src/ResourceMonitor.Desktop -c Release
 ```
 
-`BOOK_ID` - ідентифікатор книги, отриманий після POST.
+Моніторинг розпочинається автоматично після відкриття головного вікна.
 
-## Профілі
+### 5. Створення автономної збірки
 
-| Профіль | Рівень логування | Каталог даних |
-|---|---|---|
-| Development | Debug | `data/` |
-| Production | Warning | `prod-data/` |
+Усі команди виконуються з кореневого каталогу репозиторію.
 
-Профіль визначається змінною `CROSSAPP_ENVIRONMENT`. За замовчуванням використовується Development.
-
-## Ключі конфігурації
-
-| Ключ | Значення за замовчуванням | Змінна середовища |
-|---|---|---|
-| `EnvironmentName` | Development | `CROSSAPP_EnvironmentName` |
-| `Storage:DataPath` | data | `CROSSAPP_Storage__DataPath` |
-| `Storage:FileName` | library.json | `CROSSAPP_Storage__FileName` |
-| `Logging:MinimumLevel` | Information | `CROSSAPP_Logging__MinimumLevel` |
-| `Library:LoanDays` | 14 | `CROSSAPP_Library__LoanDays` |
-| `Integration:ApiKey` | Не задано | `CROSSAPP_Integration__ApiKey` |
-
-Порядок пріоритету: `appsettings.json` → файл профілю → user-secrets → змінні середовища → аргументи командного рядка. Секретні значення не зберігаються в `appsettings.json`.
-
-## Приклади змінних середовища
-
-**Linux (bash):**
+**Linux x64:**
 
 ```bash
-export CROSSAPP_ENVIRONMENT=Production
-export CROSSAPP_Storage__DataPath="$HOME/CrossAppData"
-dotnet run --project src/Cli -f net8.0 -- config
-
-export CROSSAPP_DATA_PATH="$HOME/CrossAppData"
-dotnet run --project src/Cli -f net8.0 -- export
+dotnet publish src/ResourceMonitor.Desktop -p:PublishProfile=linux-x64
+./artifacts/linux-x64/ResourceMonitor.Desktop
 ```
 
-**Windows (PowerShell):**
+**Windows x64 (PowerShell):**
 
 ```powershell
-$env:CROSSAPP_ENVIRONMENT = "Production"
-$env:CROSSAPP_Storage__DataPath = "$HOME\CrossAppData"
-dotnet run --project src/Cli -f net8.0 -- config
-
-$env:CROSSAPP_DATA_PATH = "$HOME\CrossAppData"
-dotnet run --project src/Cli -f net8.0 -- export
+dotnet publish src/ResourceMonitor.Desktop -p:PublishProfile=win-x64
+.\artifacts\win-x64\ResourceMonitor.Desktop.exe
 ```
 
-## Імпорт каталогу та тестування
+**macOS ARM64:**
 
-Запуск імпорту каталогу з JSON-файлу:
+```bash
+dotnet publish src/ResourceMonitor.Desktop -p:PublishProfile=osx-arm64
+./artifacts/osx-arm64/ResourceMonitor.Desktop
+```
 
-dotnet run --project src/Cli -f net8.0 -- --file data/sample.json
+Профілі публікації створюють автономні Release-збірки із середовищем виконання .NET. Переносити на інший комп’ютер необхідно весь каталог збірки. Збірка macOS є каталогом із виконуваним файлом, а не пакетом `.app`.
+
+---
+
+## 🔌 Програмні інтерфейси
+
+ResourceMonitor працює локально та не використовує REST API. Взаємодію між компонентами забезпечують інтерфейси з проєкту `ResourceMonitor.Core`.
+
+| Інтерфейс | Призначення | Приклади методів |
+|---|---|---|
+| `IPlatformProvider` | Отримання системних даних | `ReadCpu()`, `ReadMemory()`, `ReadProcesses()` |
+| `IHistoryStore` | Збереження й отримання вимірювань та подій | `Append()`, `Query()`, `Events()` |
+| `ISettingsStore` | Робота з налаштуваннями | `Load()`, `Save()` |
+
+---
+
+## 🖱️ Інструкція для користувача
+
+Після запуску доступні п’ять вкладок:
+
+1. **Графіки** — перегляд поточного навантаження CPU, використання RAM, дискового обміну та мережевого трафіку. Видимість ліній логічних процесорів можна змінювати.
+2. **Система** — перегляд відомостей про комп’ютер, операційну систему, пам’ять, дискові томи та мережеві інтерфейси.
+3. **Процеси** — перегляд запущених процесів, пошук за назвою та сортування за доступними показниками.
+4. **Журнал** — перегляд виявлених змін навантаження, часу виникнення, критичності та опису подій.
+5. **Налаштування** — зміна інтервалу опитування, порогів виявлення подій, часових вікон аналізу та теми оформлення. Кнопка «Застосувати» зберігає зміни, а «Відновити стандартні» відновлює стандартні параметри.
+
+---
+
+## 🧪 Тестування
 
 Запуск модульних тестів:
 
-dotnet test CrossApp.sln
-
-Для перевірки скасування потрібно запустити імпорт великого JSON-файлу:
-
-dotnet run --project src/Cli -f net8.0 -- --file data/large.json
-
-Під час виконання натиснути Ctrl+C. Програма повинна вивести: Імпорт скасовано.
-
-## Порівняння читабельності синтаксису запитів
-
-Звіт BooksByPeriodQuery записано в синтаксисі запитів (from ... group ... into ...). Для групування він читається компактніше, бо ключ групи та агрегати зібрані в одному блоці. Методний синтаксис (GroupBy(...).Select(...)) краще підходить для довгих ланцюжків Where → OrderBy → ThenBy → Take, де порядок операцій читається зліва направо.
-
-## Відкладене виконання
-
-Запит `source.Where(...)` у `ReportService.DeferredExecutionDemo` лише описується в момент оголошення, а фактично виконується під час кожного виклику `Count()` і `ToList()`. Перший `Count()` порахував прострочені видачі до змін джерела, потім до `source` додано ще одну прострочену видачу, тому другий `Count()` повторно пройшов уже змінений список і дав число на одиницю більше. `ToList()` зафіксував результат у `snapshot`, тому після `source.Clear()` у знімку лишилась та сама кількість, що була на момент виклику `ToList()`.
-
-## Інваріанти доменної моделі
-
-- `Book`: ID, ISBN і назва не можуть бути порожніми; рік видання має бути від 1450 до поточного року.
-- `BookCopy`: ID та ISBN не можуть бути порожніми; виданий примірник не можна видати повторно, а невиданий — повернути.
-- `Loan`: ID видачі, ID примірника та ID читача не можуть бути порожніми; дата видачі повинна бути задана; дата повернення не може бути раніше дати видачі; закриту видачу не можна закрити повторно.
-- `LibraryService`: один читач може мати не більше 5 одночасно відкритих видач.
-- `Order`: замовлення починається у стані `Draft`; дозволені переходи `Draft → Confirmed` або `Draft → Cancelled`; після цього змінювати стан не можна.
-
-## Доменні події
-
-`LendingService` оголошує `event EventHandler<LibraryChangedEventArgs>? Changed`
-і піднімає його лише після успішної зміни стану. Події: `BookAdded`,
-`CopyIssued`, `CopyReturned`; дані: `CopyId`, `ReaderId`, `DueDate`.
-
-## Сховище
-
-- Інтерфейс: `IBookStore`
-- Реалізації: `InMemoryBookStore`, `FileBookStore`
-- Сервіс: `LendingService`
-
-## Структура solution
-
-```text
-CrossApp/
-├── .editorconfig
-├── Directory.Build.props
-├── CrossApp.sln
-├── README.md
-├── data/
-├── src/
-│   ├── Core/
-│   ├── Infrastructure/
-│   ├── Api/
-│   ├── Cli/
-│   ├── Web/
-│   └── Contracts/
-└── tests/
-    ├── Core.Tests/
-    └── Api.Tests/
+```bash
+dotnet test ResourceMonitor.sln -c Release
 ```
 
-## Формат CSV
+Перевірка взаємодії компонентів моніторингу:
 
-Основний формат вхідного CSV-файлу:
-
-```
-id;isbn;title;year;author
-B-001;978-617-000-001;Кобзар;1840;Тарас Шевченко
-B-002;978-617-000-002;Захар Беркут;1883;Іван Франко
+```bash
+dotnet run --project src/ResourceMonitor.Desktop -c Release -- --smoke-test
 ```
 
-## Домовленість про каталоги в Core (на весь семестр)
+Автоматизована перевірка графічного інтерфейсу:
 
-```
-Core/Dto/     – record-типи формату даних (тиждень 3): ProductDto / BookDto / OrderDto
-Core/Domain/  – сутності з поведінкою та інваріантами (тиждень 4)
-Core/Storage/ – реалізації сховищ (тиждень 5)
+```bash
+dotnet run --project src/ResourceMonitor.Desktop -c Release -- --ui-smoke-test
 ```
 
-## Команди
+Основне практичне тестування проведено в Manjaro Linux x64, додаткову перевірку — у Windows 11. Для macOS передбачено окремий профіль публікації, однак практичне тестування на цій платформі не проводилося.
 
-```
-dotnet build
-dotnet run --project src/Cli
+## 🔧 Проблеми і рішення
 
-dotnet publish src/Cli -c Release -r win-x64 --self-contained true
-dotnet publish src/Cli -c Release -r win-x64 --self-contained false
-dotnet publish src/Cli -c Release -r linux-x64 --self-contained true
-```
+| Проблема | Рішення |
+|---|---|
+| Команда `dotnet` недоступна | Встановити .NET 10 SDK та перевірити командою `dotnet --version` |
+| Не відновлюються залежності | Перевірити підключення до Інтернету та повторити `dotnet restore ResourceMonitor.sln` |
+| Графічне вікно не відкривається в Linux | Перевірити наявність графічної сесії та бібліотек X11 і fontconfig |
+| Автономна збірка не запускається | Перевірити відповідність ОС та архітектури, наявність усіх файлів збірки |
+| Окремі показники недоступні | Врахувати відмінності системних інтерфейсів між платформами |
+| Некоректні налаштування | Скористатися кнопкою «Відновити стандартні» |
 
-## Порівняння режимів публікації
+---
 
-| RID       | Режим               | Розмір publish | Потрібен runtime |
-|-----------|---------------------|----------------|------------------|
-| win-x64   | self-contained      | 70.6 МБ        | ні               |
-| win-x64   | framework-dependent | 184 КБ         | так (.NET 8)     |
-| linux-x64 | self-contained      | 70.5 МБ        | ні               |
+## 🧾 Використані джерела
 
-**Різниця між режимами:** self-contained включає .NET Runtime всередину каталогу publish, тому застосунок запускається на машині без встановленого .NET, але займає десятки мегабайт. Framework-dependent містить лише код застосунку та його залежності — каталог крихітний, але на машині користувача має бути встановлений .NET Runtime відповідної версії.
+- [.NET Documentation](https://learn.microsoft.com/en-us/dotnet/)
+- [Avalonia UI Documentation](https://v11.docs.avaloniaui.net/docs/welcome/)
+- [LiveCharts2 Documentation](https://livecharts.dev/)
+- [SQLite Documentation](https://www.sqlite.org/docs.html)
+- [The /proc Filesystem — Linux Kernel Documentation](https://docs.kernel.org/filesystems/proc.html)
+- [Win32 API Reference](https://learn.microsoft.com/en-us/windows/win32/api/)
+- [XNU — Mach Host Interface Definitions](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/mach_host.defs)
